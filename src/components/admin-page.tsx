@@ -50,14 +50,20 @@ export function AdminPage() {
     heroSubtitleAr,
     heroSubtitleEn,
     usdToLydRate,
+    newsEnabled,
+    hiddenNewsIds,
     watchlist,
     predictions,
     hydrated,
+    syncSource,
     updateState,
     upsertWatchlistStock,
     removeWatchlistStock,
     upsertPrediction,
     removePrediction,
+    hideNewsItem,
+    unhideNewsItem,
+    setNewsEnabled,
   } = usePlatformStore();
   const { theme, toggleTheme, hydrated: themeHydrated } = useTheme();
   const { locale, setLocale, tr } = useLocale();
@@ -76,6 +82,7 @@ export function AdminPage() {
     null,
   );
   const [savedFlash, setSavedFlash] = useState(false);
+  const [hiddenNewsInput, setHiddenNewsInput] = useState("");
 
   useEffect(() => {
     if (!hydrated) return;
@@ -214,6 +221,11 @@ export function AdminPage() {
           <div>
             <p className="text-xs text-[var(--muted)]">{tr("adminBadge")}</p>
             <h1 className="text-lg font-bold sm:text-xl">{tr("adminTitle")}</h1>
+            <p className="mt-1 text-[11px] text-[var(--accent)]">
+              {syncSource === "supabase"
+                ? tr("syncSourceSupabase")
+                : tr("syncSourceLocal")}
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
@@ -344,6 +356,67 @@ export function AdminPage() {
             {tr("saveSettings")}
           </button>
         </form>
+
+        <section className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] sm:p-6">
+          <h2 className="mb-4 text-lg font-bold">{tr("newsSettingsTitle")}</h2>
+          <label className="mb-5 flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={newsEnabled}
+              onChange={(e) => setNewsEnabled(e.target.checked)}
+              className="h-4 w-4 accent-[var(--accent)]"
+            />
+            <span>{tr("newsEnabledLabel")}</span>
+          </label>
+
+          <h3 className="mb-2 text-sm font-semibold">{tr("hiddenNewsTitle")}</h3>
+          <p className="mb-3 text-xs text-[var(--muted)]">{tr("hiddenNewsHint")}</p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <input
+              value={hiddenNewsInput}
+              onChange={(e) => setHiddenNewsInput(e.target.value)}
+              placeholder={tr("hiddenNewsIdPlaceholder")}
+              className="h-11 min-w-[180px] flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-sm outline-none focus:border-[var(--accent)]"
+              dir="ltr"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const id = hiddenNewsInput.trim();
+                if (!id) return;
+                hideNewsItem(id);
+                setHiddenNewsInput("");
+              }}
+              className="inline-flex h-11 items-center rounded-xl bg-[var(--orange)] px-4 text-sm font-semibold text-white"
+            >
+              {tr("hideNewsBtn")}
+            </button>
+          </div>
+
+          {hiddenNewsIds.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">{tr("noHiddenNews")}</p>
+          ) : (
+            <ul className="grid gap-2">
+              {hiddenNewsIds.map((id) => (
+                <li
+                  key={id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2"
+                >
+                  <span className="font-mono text-xs tabular-nums" dir="ltr">
+                    {id}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => unhideNewsItem(id)}
+                    className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold"
+                  >
+                    {tr("unhideNewsBtn")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         <form
           onSubmit={handleSubmitStock}

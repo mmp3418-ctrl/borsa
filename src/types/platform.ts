@@ -47,6 +47,10 @@ export interface PlatformState {
   heroSubtitleAr: string;
   heroSubtitleEn: string;
   usdToLydRate: number;
+  /** Master switch: when false, /news shows an empty/disabled state. */
+  newsEnabled: boolean;
+  /** Finnhub news item ids (stringified) hidden by Admin. */
+  hiddenNewsIds: string[];
   watchlist: WatchlistStock[];
   predictions: MarketPrediction[];
 }
@@ -103,6 +107,8 @@ export const DEFAULT_PLATFORM_STATE: PlatformState = {
   heroSubtitleAr: "متابعة الأسواق العالمية وتحليل الأسهم لحظياً",
   heroSubtitleEn: "Track global markets and stocks in real time",
   usdToLydRate: 7.5,
+  newsEnabled: true,
+  hiddenNewsIds: [],
   watchlist: DEFAULT_WATCHLIST,
   predictions: [],
 };

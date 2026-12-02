@@ -1,6 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  fetchPlatformStateFromSupabase,
+  persistPlatformStateToSupabase,
+  removePredictionRemote,
+  removeWatchlistStockRemote,
+  subscribePlatformRealtime,
+  syncHiddenNewsRemote,
+  upsertHiddenNewsRemote,
+  upsertPlatformSettings,
+  upsertPredictionRemote,
+  upsertWatchlistStockRemote,
+} from "@/lib/supabase/platform";
 import {
   DEFAULT_PLATFORM_STATE,
   PLATFORM_STORAGE_KEY,
@@ -62,6 +74,17 @@ function normalizePrediction(value: unknown): MarketPrediction | null {
   };
 }
 
+function normalizeHiddenNewsIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(
+    new Set(
+      value
+        .map((item) => String(item ?? "").trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
 function readStoredState(): PlatformState {
   if (typeof window === "undefined") {
     return DEFAULT_PLATFORM_STATE;
@@ -109,6 +132,11 @@ function readStoredState(): PlatformState {
         Number.isFinite(parsed.usdToLydRate)
           ? parsed.usdToLydRate
           : DEFAULT_PLATFORM_STATE.usdToLydRate,
+      newsEnabled:
+        typeof parsed.newsEnabled === "boolean"
+          ? parsed.newsEnabled
+          : DEFAULT_PLATFORM_STATE.newsEnabled,
+      hiddenNewsIds: normalizeHiddenNewsIds(parsed.hiddenNewsIds),
       watchlist: Array.isArray(parsed.watchlist)
         ? parsed.watchlist
             .map(normalizeWatchlistStock)
@@ -132,15 +160,88 @@ function writeStoredState(state: PlatformState) {
   );
 }
 
+function queueRemote(task: () => Promise<unknown>) {
+  void task().catch(() => {
+    // Offline / schema not ready — localStorage remains source of truth
+  });
+}
+
 export function usePlatformStore() {
   const [state, setState] = useState<PlatformState>(DEFAULT_PLATFORM_STATE);
   const [hydrated, setHydrated] = useState(false);
+  const [syncSource, setSyncSource] = useState<"supabase" | "local">("local");
+  const applyingRemote = useRef(false);
+
+  const applyState = useCallback((next: PlatformState, cache = true) => {
+    if (cache) writeStoredState(next);
+    setState(next);
+  }, []);
+
+  const pullFromSupabase = useCallback(async () => {
+    const remote = await fetchPlatformStateFromSupabase();
+    if (!remote) return false;
+    applyingRemote.current = true;
+    applyState(remote, true);
+    setSyncSource("supabase");
+    window.setTimeout(() => {
+      applyingRemote.current = false;
+    }, 0);
+    return true;
+  }, [applyState]);
 
   useEffect(() => {
-    setState(readStoredState());
-    setHydrated(true);
+    let cancelled = false;
+
+    const bootstrap = async () => {
+      const cached = readStoredState();
+      if (!cancelled) {
+        setState(cached);
+        setHydrated(true);
+      }
+
+      const remote = await fetchPlatformStateFromSupabase();
+      if (cancelled) return;
+
+      if (!remote) {
+        setSyncSource("local");
+        return;
+      }
+
+      const remoteEmpty =
+        remote.watchlist.length === 0 &&
+        remote.predictions.length === 0 &&
+        remote.hiddenNewsIds.length === 0;
+      const localHasData =
+        cached.watchlist.length > 0 ||
+        cached.predictions.length > 0 ||
+        cached.hiddenNewsIds.length > 0;
+
+      if (remoteEmpty && localHasData) {
+        // Fresh Supabase schema: seed from local cache, then stay live
+        applyingRemote.current = true;
+        applyState(cached, true);
+        setSyncSource("supabase");
+        void queueRemote(async () => {
+          await persistPlatformStateToSupabase(cached);
+        });
+        window.setTimeout(() => {
+          applyingRemote.current = false;
+        }, 0);
+        return;
+      }
+
+      applyingRemote.current = true;
+      applyState(remote, true);
+      setSyncSource("supabase");
+      window.setTimeout(() => {
+        applyingRemote.current = false;
+      }, 0);
+    };
+
+    void bootstrap();
 
     const syncFromStorage = () => {
+      if (applyingRemote.current) return;
       setState(readStoredState());
     };
 
@@ -155,21 +256,40 @@ export function usePlatformStore() {
 
     window.addEventListener("storage", onStorage);
     window.addEventListener(PLATFORM_SYNC_EVENT, onCustomSync);
+
+    const unsubscribeRealtime = subscribePlatformRealtime(() => {
+      void pullFromSupabase();
+    });
+
     return () => {
+      cancelled = true;
       window.removeEventListener("storage", onStorage);
       window.removeEventListener(PLATFORM_SYNC_EVENT, onCustomSync);
+      unsubscribeRealtime();
     };
-  }, []);
+  }, [pullFromSupabase, applyState]);
 
-  const saveState = useCallback((next: PlatformState) => {
-    writeStoredState(next);
-    setState(next);
-  }, []);
+  const saveState = useCallback(
+    (next: PlatformState) => {
+      applyState(next, true);
+      queueRemote(() => persistPlatformStateToSupabase(next));
+    },
+    [applyState],
+  );
 
   const updateState = useCallback((partial: Partial<PlatformState>) => {
     setState((current) => {
       const next = { ...current, ...partial };
       writeStoredState(next);
+      queueRemote(async () => {
+        await upsertPlatformSettings(next);
+        if (partial.hiddenNewsIds) {
+          await syncHiddenNewsRemote(next.hiddenNewsIds);
+        }
+        if (partial.watchlist || partial.predictions) {
+          await persistPlatformStateToSupabase(next);
+        }
+      });
       return next;
     });
   }, []);
@@ -183,6 +303,7 @@ export function usePlatformStore() {
           : [...current.watchlist, stock];
       const next = { ...current, watchlist };
       writeStoredState(next);
+      queueRemote(() => upsertWatchlistStockRemote(stock));
       return next;
     });
   }, []);
@@ -194,6 +315,7 @@ export function usePlatformStore() {
         watchlist: current.watchlist.filter((stock) => stock.id !== id),
       };
       writeStoredState(next);
+      queueRemote(() => removeWatchlistStockRemote(id));
       return next;
     });
   }, []);
@@ -211,6 +333,7 @@ export function usePlatformStore() {
           : [...current.predictions, prediction];
       const next = { ...current, predictions };
       writeStoredState(next);
+      queueRemote(() => upsertPredictionRemote(prediction));
       return next;
     });
   }, []);
@@ -224,6 +347,44 @@ export function usePlatformStore() {
         ),
       };
       writeStoredState(next);
+      queueRemote(() => removePredictionRemote(id));
+      return next;
+    });
+  }, []);
+
+  const hideNewsItem = useCallback((newsId: string, headline?: string) => {
+    const id = String(newsId).trim();
+    if (!id) return;
+    setState((current) => {
+      if (current.hiddenNewsIds.includes(id)) return current;
+      const next = {
+        ...current,
+        hiddenNewsIds: [...current.hiddenNewsIds, id],
+      };
+      writeStoredState(next);
+      queueRemote(() => upsertHiddenNewsRemote(id, headline));
+      return next;
+    });
+  }, []);
+
+  const unhideNewsItem = useCallback((newsId: string) => {
+    const id = String(newsId).trim();
+    setState((current) => {
+      const next = {
+        ...current,
+        hiddenNewsIds: current.hiddenNewsIds.filter((item) => item !== id),
+      };
+      writeStoredState(next);
+      queueRemote(() => syncHiddenNewsRemote(next.hiddenNewsIds));
+      return next;
+    });
+  }, []);
+
+  const setNewsEnabled = useCallback((newsEnabled: boolean) => {
+    setState((current) => {
+      const next = { ...current, newsEnabled };
+      writeStoredState(next);
+      queueRemote(() => upsertPlatformSettings(next));
       return next;
     });
   }, []);
@@ -231,17 +392,29 @@ export function usePlatformStore() {
   const resetToDefaults = useCallback(() => {
     writeStoredState(DEFAULT_PLATFORM_STATE);
     setState(DEFAULT_PLATFORM_STATE);
+    queueRemote(() => persistPlatformStateToSupabase(DEFAULT_PLATFORM_STATE));
   }, []);
+
+  const refreshFromSupabase = useCallback(async () => {
+    const ok = await pullFromSupabase();
+    if (!ok) setSyncSource("local");
+    return ok;
+  }, [pullFromSupabase]);
 
   return {
     ...state,
     hydrated,
+    syncSource,
     saveState,
     updateState,
     upsertWatchlistStock,
     removeWatchlistStock,
     upsertPrediction,
     removePrediction,
+    hideNewsItem,
+    unhideNewsItem,
+    setNewsEnabled,
     resetToDefaults,
+    refreshFromSupabase,
   };
 }

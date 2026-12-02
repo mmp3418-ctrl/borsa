@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "@/components/locale-provider";
 import { usePlatformStore } from "@/hooks/usePlatformStore";
@@ -8,7 +8,6 @@ import { Hero } from "@/site/components/hero";
 import { NotesSection } from "@/site/components/notes";
 import { SiteShell } from "@/site/components/site-shell";
 import { StockBrowser } from "@/site/components/stock-browser";
-import { DEFAULT_WATCHLIST } from "@/types/platform";
 
 export function OverviewPage() {
   const {
@@ -20,7 +19,6 @@ export function OverviewPage() {
     watchlist,
     predictions,
     hydrated,
-    updateState,
   } = usePlatformStore();
   const { locale, tr } = useLocale();
 
@@ -35,11 +33,6 @@ export function OverviewPage() {
     locale === "en"
       ? heroSubtitleEn || heroSubtitleAr
       : heroSubtitleAr || heroSubtitleEn;
-
-  useEffect(() => {
-    if (!hydrated) return;
-    if (watchlist.length === 0) updateState({ watchlist: DEFAULT_WATCHLIST });
-  }, [hydrated, watchlist.length, updateState]);
 
   const onQuotesRefreshed = useCallback((at: Date) => {
     setLastUpdated(at);
