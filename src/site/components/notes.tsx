@@ -67,8 +67,8 @@ export function PredictionCard({
 
   return (
     <article
-      className={`rounded-xl border border-[var(--orange)]/25 bg-[var(--orange-soft)]/40 ${
-        compact ? "p-2.5" : "p-4"
+      className={`rounded-2xl border border-[var(--orange)]/25 bg-[var(--orange-soft)]/40 ${
+        compact ? "p-2.5" : "p-5"
       }`}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">

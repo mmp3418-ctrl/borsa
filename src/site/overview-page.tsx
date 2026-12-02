@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
 import { useLocale } from "@/components/locale-provider";
 import { usePlatformStore } from "@/hooks/usePlatformStore";
 import { Hero } from "@/site/components/hero";
+import { LiveBoard } from "@/site/components/live-board";
 import { NotesSection } from "@/site/components/notes";
 import { SiteShell } from "@/site/components/site-shell";
-import { StockBrowser } from "@/site/components/stock-browser";
+import { StockSearch } from "@/site/components/stock-search";
 
 export function OverviewPage() {
   const {
@@ -49,40 +49,25 @@ export function OverviewPage() {
         heroSubtitle={heroSubtitle || tr("heroFallbackSubtitle")}
       />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap gap-2 px-4 pt-8 sm:px-6 lg:px-8">
-        <Link
-          href="/news"
-          className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium hover:bg-[var(--hover)]"
-        >
-          {tr("navNews")}
-        </Link>
-        <Link
-          href="/data-dump"
-          className="rounded-xl bg-[var(--orange)] px-4 py-2 text-sm font-semibold text-white"
-        >
-          {tr("navDataDump")}
-        </Link>
-      </div>
-
-      {!hydrated ? (
-        <div className="mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="h-64 animate-pulse rounded-2xl bg-[var(--skeleton-from)]" />
-        </div>
-      ) : (
-        <StockBrowser
-          usdToLydRate={usdToLydRate || 7.5}
+      <div className="space-y-2 pb-12">
+        <LiveBoard
+          watchlist={watchlist}
           predictions={predictions}
-          onQuotesRefreshed={onQuotesRefreshed}
+          usdToLydRate={usdToLydRate || 7.5}
+          hydrated={hydrated}
           refreshToken={refreshToken}
+          onQuotesRefreshed={onQuotesRefreshed}
         />
-      )}
 
-      <NotesSection
-        predictions={predictions}
-        watchlist={watchlist}
-        usdToLydRate={usdToLydRate || 7.5}
-        hydrated={hydrated}
-      />
+        <StockSearch />
+
+        <NotesSection
+          predictions={predictions}
+          watchlist={watchlist}
+          usdToLydRate={usdToLydRate || 7.5}
+          hydrated={hydrated}
+        />
+      </div>
     </SiteShell>
   );
 }

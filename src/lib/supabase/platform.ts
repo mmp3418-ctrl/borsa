@@ -371,21 +371,22 @@ export function subscribePlatformRealtime(
     }, 180);
   };
 
-  const channels: RealtimeChannel[] = REALTIME_TABLES.map((table) =>
-    client
-      .channel(`borsa-${table}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table },
-        () => schedule(),
-      )
-      .subscribe(),
-  );
+  // Unique name avoids Strict Mode remount colliding with an already-subscribed channel
+  const channelName = `borsa-platform-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  let channel: RealtimeChannel = client.channel(channelName);
+
+  for (const table of REALTIME_TABLES) {
+    channel = channel.on(
+      "postgres_changes",
+      { event: "*", schema: "public", table },
+      () => schedule(),
+    );
+  }
+
+  channel.subscribe();
 
   return () => {
     if (debounceTimer != null) window.clearTimeout(debounceTimer);
-    for (const channel of channels) {
-      void client.removeChannel(channel);
-    }
+    void client.removeChannel(channel);
   };
 }

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Ensure App Router + feature folders are scanned under webpack/PostCSS */
+@source "../**/*.{js,ts,jsx,tsx}";
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
