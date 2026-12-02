@@ -1,12 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp, StickyNote } from "lucide-react";
+import { ChevronDown, ChevronUp, NotebookPen, StickyNote } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { formatLyd, formatUsd } from "@/lib/finnhub";
 import {
+  allActivePredictions,
+  unassignedPredictions,
+} from "@/lib/predictions";
+import {
   getSignalLabel,
   type MarketPrediction,
+  type WatchlistStock,
 } from "@/types/platform";
 
 function signalClasses(signal: MarketPrediction["signal"]) {
@@ -18,18 +23,6 @@ function signalClasses(signal: MarketPrediction["signal"]) {
     default:
       return "bg-[var(--orange-soft)] text-[var(--orange)]";
   }
-}
-
-export function NotesBadge({ count }: { count: number }) {
-  const { tr } = useLocale();
-  if (count <= 0) return null;
-
-  return (
-    <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--orange-soft)] px-2 py-1 text-[10px] font-bold text-[var(--orange)]">
-      <StickyNote className="h-3 w-3" />
-      {count} {tr("notesBadge")}
-    </span>
-  );
 }
 
 function PriceCell({
@@ -55,7 +48,7 @@ function PriceCell({
   );
 }
 
-export function PredictionNoteCard({
+export function PredictionCard({
   item,
   usdToLydRate,
   compact = false,
@@ -81,23 +74,17 @@ export function PredictionNoteCard({
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           {!compact ? (
-            <h4 className="text-sm font-bold text-[var(--foreground)]">
-              {title}
-            </h4>
+            <h4 className="text-sm font-bold text-[var(--foreground)]">{title}</h4>
           ) : null}
           {item.symbol ? (
             <p
-              className={`font-semibold text-[var(--accent)] ${
-                compact ? "text-[10px]" : "mt-0.5 text-xs"
-              }`}
+              className={`font-semibold text-[var(--accent)] ${compact ? "text-[10px]" : "mt-0.5 text-xs"}`}
               dir="ltr"
             >
               {item.symbol}
             </p>
           ) : (
-            <p className="text-[10px] text-[var(--muted)]">
-              {tr("unassignedNote")}
-            </p>
+            <p className="text-[10px] text-[var(--muted)]">{tr("unassignedNote")}</p>
           )}
         </div>
         <span
@@ -106,26 +93,14 @@ export function PredictionNoteCard({
           {getSignalLabel(item.signal, locale)}
         </span>
       </div>
-
-      <div
-        className={`grid grid-cols-3 gap-1.5 ${compact ? "mt-2" : "mt-3 gap-2"}`}
-      >
+      <div className={`grid grid-cols-3 gap-1.5 ${compact ? "mt-2" : "mt-3"}`}>
         <PriceCell label={tr("entry")} usd={item.entryPrice} rate={usdToLydRate} />
-        <PriceCell
-          label={tr("target")}
-          usd={item.targetPrice}
-          rate={usdToLydRate}
-        />
-        <PriceCell
-          label={tr("stopLoss")}
-          usd={item.stopLoss}
-          rate={usdToLydRate}
-        />
+        <PriceCell label={tr("target")} usd={item.targetPrice} rate={usdToLydRate} />
+        <PriceCell label={tr("stopLoss")} usd={item.stopLoss} rate={usdToLydRate} />
       </div>
-
       {note ? (
         <p
-          className={`whitespace-pre-wrap text-[var(--foreground)]/80 ${
+          className={`whitespace-pre-wrap ${
             compact
               ? "mt-2 text-[11px] leading-5"
               : "mt-3 text-sm leading-7 text-[var(--muted)]"
@@ -138,8 +113,18 @@ export function PredictionNoteCard({
   );
 }
 
-/** Expandable notes block for stock cards (stops card selection when toggled). */
-export function StockCardNotes({
+export function NotesBadge({ count }: { count: number }) {
+  const { tr } = useLocale();
+  if (count <= 0) return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-lg bg-[var(--orange-soft)] px-2 py-1 text-[10px] font-bold text-[var(--orange)]">
+      <StickyNote className="h-3 w-3" />
+      {count} {tr("notesBadge")}
+    </span>
+  );
+}
+
+export function CardNotes({
   notes,
   usdToLydRate,
 }: {
@@ -148,35 +133,29 @@ export function StockCardNotes({
 }) {
   const { locale, tr } = useLocale();
   const [open, setOpen] = useState(false);
-
   if (notes.length === 0) return null;
 
   return (
     <div
       className="mt-3 border-t border-[var(--border)]/70 pt-3"
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       <div className="mb-2 flex items-center justify-between gap-2">
         <NotesBadge count={notes.length} />
         <button
           type="button"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setOpen((v) => !v)}
           className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[10px] font-semibold text-[var(--orange)] hover:bg-[var(--orange-soft)]"
         >
           {open ? tr("hideNotes") : tr("showNotes")}
-          {open ? (
-            <ChevronUp className="h-3 w-3" />
-          ) : (
-            <ChevronDown className="h-3 w-3" />
-          )}
+          {open ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
         </button>
       </div>
-
       {open ? (
         <div className="space-y-2">
           {notes.map((item) => (
-            <PredictionNoteCard
+            <PredictionCard
               key={item.id}
               item={item}
               usdToLydRate={usdToLydRate}
@@ -200,37 +179,78 @@ export function StockCardNotes({
   );
 }
 
-export function InspectorNotes({
-  notes,
+export function NotesSection({
+  predictions,
+  watchlist,
   usdToLydRate,
+  hydrated,
 }: {
-  notes: MarketPrediction[];
+  predictions: MarketPrediction[];
+  watchlist: WatchlistStock[];
   usdToLydRate: number;
+  hydrated: boolean;
 }) {
   const { tr } = useLocale();
-
-  if (notes.length === 0) {
+  if (!hydrated) {
     return (
-      <p className="text-sm text-[var(--muted)]">{tr("noAttachedNotes")}</p>
+      <section className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+        <div className="h-40 animate-pulse rounded-2xl bg-[var(--skeleton-from)]" />
+      </section>
     );
   }
 
+  const all = allActivePredictions(predictions);
+  const general = unassignedPredictions(predictions, watchlist);
+
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2">
-        <StickyNote className="h-4 w-4 text-[var(--orange)]" />
-        <h4 className="text-sm font-semibold text-[var(--foreground)]">
-          {tr("attachedNotes")}
-        </h4>
-        <NotesBadge count={notes.length} />
+    <section className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
+      <div className="mb-6">
+        <div className="mb-2 inline-flex items-center gap-2 text-[var(--orange)]">
+          <NotebookPen className="h-5 w-5" />
+          <span className="text-sm font-medium">{tr("allNotesTitle")}</span>
+        </div>
+        <h2 className="text-2xl font-bold">{tr("allNotesTitle")}</h2>
+        <p className="mt-2 text-sm text-[var(--muted)]">{tr("allNotesSubtitle")}</p>
       </div>
-      {notes.map((item) => (
-        <PredictionNoteCard
-          key={item.id}
-          item={item}
-          usdToLydRate={usdToLydRate}
-        />
-      ))}
-    </div>
+
+      {all.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center text-[var(--muted)]">
+          {tr("emptyPredictions")}
+        </div>
+      ) : (
+        <div className="space-y-8">
+          {general.length > 0 ? (
+            <div>
+              <h3 className="mb-3 text-sm font-semibold text-[var(--orange)]">
+                {tr("unassignedSection")}
+              </h3>
+              <div className="grid gap-4 lg:grid-cols-2">
+                {general.map((item) => (
+                  <PredictionCard
+                    key={item.id}
+                    item={item}
+                    usdToLydRate={usdToLydRate}
+                  />
+                ))}
+              </div>
+            </div>
+          ) : null}
+          <div>
+            <h3 className="mb-3 text-sm font-semibold text-[var(--accent)]">
+              {tr("browseAllNotes")}
+            </h3>
+            <div className="grid gap-4 lg:grid-cols-2">
+              {all.map((item) => (
+                <PredictionCard
+                  key={item.id}
+                  item={item}
+                  usdToLydRate={usdToLydRate}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

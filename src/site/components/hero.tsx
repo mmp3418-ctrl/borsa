@@ -1,9 +1,9 @@
-interface HeroSectionProps {
+interface HeroProps {
   platformName: string;
   heroSubtitle: string;
 }
 
-export function HeroSection({ platformName, heroSubtitle }: HeroSectionProps) {
+export function Hero({ platformName, heroSubtitle }: HeroProps) {
   return (
     <section className="relative overflow-hidden border-b border-[var(--border)]">
       <div
@@ -14,8 +14,7 @@ export function HeroSection({ platformName, heroSubtitle }: HeroSectionProps) {
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.35] [background-image:linear-gradient(to_right,var(--grid-line)_1px,transparent_1px),linear-gradient(to_bottom,var(--grid-line)_1px,transparent_1px)] [background-size:48px_48px]"
       />
-
-      <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-14 text-center sm:px-6 sm:py-20">
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col items-center px-4 py-14 text-center sm:px-6 sm:py-20 lg:px-8">
         <h1 className="max-w-3xl text-3xl font-bold leading-tight tracking-tight text-[var(--foreground)] sm:text-5xl">
           {platformName}
         </h1>

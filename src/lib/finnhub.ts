@@ -5,6 +5,14 @@ import {
 } from "@/config/finnhub";
 import type { Locale } from "@/i18n/dictionary";
 
+export type JsonValue =
+  | string
+  | number
+  | boolean
+  | null
+  | JsonValue[]
+  | { [key: string]: JsonValue };
+
 export interface FinnhubQuote {
   c: number;
   d: number;
@@ -34,16 +42,41 @@ export interface FinnhubProfile {
 }
 
 export interface FinnhubNewsItem {
-  category: string;
-  datetime: number;
-  headline: string;
-  id: number;
-  image: string;
-  related: string;
-  source: string;
-  summary: string;
-  url: string;
+  category?: string;
+  datetime?: number;
+  headline?: string;
+  id?: number;
+  image?: string;
+  related?: string;
+  source?: string;
+  summary?: string;
+  url?: string;
   [key: string]: unknown;
+}
+
+export interface FinnhubSymbolItem {
+  currency?: string;
+  description?: string;
+  displaySymbol?: string;
+  figi?: string;
+  mic?: string;
+  symbol?: string;
+  type?: string;
+  [key: string]: unknown;
+}
+
+export interface FinnhubSearchResult {
+  count?: number;
+  result?: FinnhubSymbolItem[];
+  [key: string]: unknown;
+}
+
+export interface EndpointResult<T = unknown> {
+  endpoint: string;
+  ok: boolean;
+  data: T | null;
+  error: string | null;
+  status?: number;
 }
 
 export class FinnhubError extends Error {
@@ -66,7 +99,6 @@ async function finnhubFetch<T>(
 
   const separator = path.includes("?") ? "&" : "?";
   const url = `${FINNHUB_BASE_URL}${path}${separator}token=${encodeURIComponent(token)}`;
-
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -76,21 +108,41 @@ async function finnhubFetch<T>(
   return (await response.json()) as T;
 }
 
+/** Soft fetch — never throws; returns structured endpoint result. */
+export async function softFinnhubFetch<T = unknown>(
+  endpoint: string,
+  path: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<EndpointResult<T>> {
+  try {
+    const data = await finnhubFetch<T>(path, token);
+    return { endpoint, ok: true, data, error: null };
+  } catch (err) {
+    const status = err instanceof FinnhubError ? err.status : undefined;
+    const message =
+      status === 401 || status === 403
+        ? "unauthorized / plan limit"
+        : status === 429
+          ? "rate limited"
+          : err instanceof Error
+            ? err.message
+            : "fetch failed";
+    return { endpoint, ok: false, data: null, error: message, status };
+  }
+}
+
 export async function fetchQuote(
   symbol: string,
   token: string = FINNHUB_API_KEY,
 ): Promise<FinnhubQuote> {
-  return finnhubFetch<FinnhubQuote>(
-    `/quote?symbol=${encodeURIComponent(symbol)}`,
-    token,
-  );
+  return finnhubFetch(`/quote?symbol=${encodeURIComponent(symbol)}`, token);
 }
 
 export async function fetchCompanyProfile(
   symbol: string,
   token: string = FINNHUB_API_KEY,
 ): Promise<FinnhubProfile> {
-  return finnhubFetch<FinnhubProfile>(
+  return finnhubFetch(
     `/stock/profile2?symbol=${encodeURIComponent(symbol)}`,
     token,
   );
@@ -104,11 +156,8 @@ export async function fetchCompanyNews(
   const to = new Date();
   const from = new Date();
   from.setDate(to.getDate() - daysBack);
-  const toStr = to.toISOString().slice(0, 10);
-  const fromStr = from.toISOString().slice(0, 10);
-
-  return finnhubFetch<FinnhubNewsItem[]>(
-    `/company-news?symbol=${encodeURIComponent(symbol)}&from=${fromStr}&to=${toStr}`,
+  return finnhubFetch(
+    `/company-news?symbol=${encodeURIComponent(symbol)}&from=${from.toISOString().slice(0, 10)}&to=${to.toISOString().slice(0, 10)}`,
     token,
   );
 }
@@ -116,7 +165,115 @@ export async function fetchCompanyNews(
 export async function fetchGeneralNews(
   token: string = FINNHUB_API_KEY,
 ): Promise<FinnhubNewsItem[]> {
-  return finnhubFetch<FinnhubNewsItem[]>(`/news?category=general`, token);
+  return finnhubFetch(`/news?category=general`, token);
+}
+
+export async function fetchStockSymbols(
+  exchange: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<FinnhubSymbolItem[]> {
+  return finnhubFetch(
+    `/stock/symbol?exchange=${encodeURIComponent(exchange)}`,
+    token,
+  );
+}
+
+export async function searchSymbols(
+  query: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<FinnhubSearchResult> {
+  return finnhubFetch(`/search?q=${encodeURIComponent(query)}`, token);
+}
+
+export async function fetchBasicFinancials(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<unknown> {
+  return finnhubFetch(
+    `/stock/metric?symbol=${encodeURIComponent(symbol)}&metric=all`,
+    token,
+  );
+}
+
+export async function fetchRecommendationTrends(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<unknown> {
+  return finnhubFetch(
+    `/stock/recommendation?symbol=${encodeURIComponent(symbol)}`,
+    token,
+  );
+}
+
+export async function fetchPeers(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<unknown> {
+  return finnhubFetch(
+    `/stock/peers?symbol=${encodeURIComponent(symbol)}`,
+    token,
+  );
+}
+
+export async function fetchEarningsSurprises(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<unknown> {
+  return finnhubFetch(
+    `/stock/earnings?symbol=${encodeURIComponent(symbol)}`,
+    token,
+  );
+}
+
+export async function fetchNewsSentiment(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<unknown> {
+  return finnhubFetch(
+    `/news-sentiment?symbol=${encodeURIComponent(symbol)}`,
+    token,
+  );
+}
+
+/** Fetch every stock-related endpoint for one symbol (graceful per-endpoint). */
+export async function fetchFullStockDump(
+  symbol: string,
+  token: string = FINNHUB_API_KEY,
+): Promise<Record<string, EndpointResult>> {
+  const sym = encodeURIComponent(symbol);
+  const to = new Date();
+  const from = new Date();
+  from.setDate(to.getDate() - 7);
+  const fromStr = from.toISOString().slice(0, 10);
+  const toStr = to.toISOString().slice(0, 10);
+
+  const jobs: Array<Promise<EndpointResult>> = [
+    softFinnhubFetch("quote", `/quote?symbol=${sym}`, token),
+    softFinnhubFetch("profile2", `/stock/profile2?symbol=${sym}`, token),
+    softFinnhubFetch(
+      "metric",
+      `/stock/metric?symbol=${sym}&metric=all`,
+      token,
+    ),
+    softFinnhubFetch(
+      "recommendation",
+      `/stock/recommendation?symbol=${sym}`,
+      token,
+    ),
+    softFinnhubFetch(
+      "companyNews",
+      `/company-news?symbol=${sym}&from=${fromStr}&to=${toStr}`,
+      token,
+    ),
+    softFinnhubFetch("peers", `/stock/peers?symbol=${sym}`, token),
+    softFinnhubFetch("earnings", `/stock/earnings?symbol=${sym}`, token),
+    softFinnhubFetch("newsSentiment", `/news-sentiment?symbol=${sym}`, token),
+  ];
+
+  const results = await Promise.all(jobs);
+  const map: Record<string, EndpointResult> = {};
+  for (const result of results) map[result.endpoint] = result;
+  return map;
 }
 
 export function formatUsd(value: number | null | undefined): string {
@@ -170,60 +327,11 @@ export function isEmptyApiValue(value: unknown): boolean {
   return value === null || value === undefined || value === "";
 }
 
-export function formatApiDisplayValue(
-  key: string,
-  value: unknown,
-  locale: Locale,
-  usdToLydRate?: number,
-): string {
-  if (isEmptyApiValue(value)) {
-    return locale === "ar" ? "غير متوفر / N/A" : "N/A / غير متوفر";
-  }
-
-  if (key === "t" || key === "datetime" || key === "timestamp") {
-    const num = typeof value === "number" ? value : Number(value);
-    if (Number.isFinite(num) && num > 0) {
-      const ms = num < 1e12 ? num * 1000 : num;
-      return new Date(ms).toLocaleString(locale === "ar" ? "ar-LY" : "en-US");
-    }
-  }
-
-  if (
-    typeof value === "number" &&
-    ["c", "d", "h", "l", "o", "pc", "entryPrice", "targetPrice", "stopLoss"].includes(
-      key,
-    )
-  ) {
-    const usd = formatUsd(value);
-    if (usdToLydRate != null && Number.isFinite(usdToLydRate) && key !== "d") {
-      return `${usd} · ${formatLyd(value, usdToLydRate, locale)}`;
-    }
-    if (key === "d") {
-      return `$${formatChange(value)}`;
-    }
-    return usd;
-  }
-
-  if (typeof value === "number" && key === "dp") {
-    return formatPercent(value);
-  }
-
-  if (typeof value === "object") {
-    try {
-      return JSON.stringify(value);
-    } catch {
-      return String(value);
-    }
-  }
-
-  return String(value);
+export function naLabel(locale: Locale): string {
+  return locale === "ar" ? "غير متوفر / N/A" : "N/A / غير متوفر";
 }
 
-/** Known Finnhub quote/profile/news field labels (AR / EN). */
-export const FINNHUB_FIELD_LABELS: Record<
-  string,
-  { ar: string; en: string }
-> = {
+export const FINNHUB_FIELD_LABELS: Record<string, { ar: string; en: string }> = {
   c: { ar: "السعر الحالي", en: "Current Price" },
   d: { ar: "التغير", en: "Change" },
   dp: { ar: "نسبة التغير %", en: "Percent Change" },
@@ -253,10 +361,56 @@ export const FINNHUB_FIELD_LABELS: Record<
   source: { ar: "المصدر", en: "Source" },
   summary: { ar: "الملخص", en: "Summary" },
   url: { ar: "الرابط", en: "URL" },
+  description: { ar: "الوصف", en: "Description" },
+  displaySymbol: { ar: "رمز العرض", en: "Display Symbol" },
+  symbol: { ar: "الرمز", en: "Symbol" },
+  type: { ar: "النوع", en: "Type" },
+  metric: { ar: "المقاييس", en: "Metrics" },
+  series: { ar: "السلاسل", en: "Series" },
 };
 
 export function labelForField(key: string, locale: Locale): string {
   const mapped = FINNHUB_FIELD_LABELS[key];
   if (mapped) return locale === "ar" ? mapped.ar : mapped.en;
   return key;
+}
+
+export function formatApiDisplayValue(
+  key: string,
+  value: unknown,
+  locale: Locale,
+  usdToLydRate?: number,
+): string {
+  if (isEmptyApiValue(value)) return naLabel(locale);
+
+  if (key === "t" || key === "datetime" || key === "timestamp") {
+    const num = typeof value === "number" ? value : Number(value);
+    if (Number.isFinite(num) && num > 0) {
+      const ms = num < 1e12 ? num * 1000 : num;
+      return new Date(ms).toLocaleString(locale === "ar" ? "ar-LY" : "en-US");
+    }
+  }
+
+  if (
+    typeof value === "number" &&
+    ["c", "d", "h", "l", "o", "pc"].includes(key)
+  ) {
+    if (key === "d") return `$${formatChange(value)}`;
+    if (usdToLydRate != null && Number.isFinite(usdToLydRate)) {
+      return `${formatUsd(value)} · ${formatLyd(value, usdToLydRate, locale)}`;
+    }
+    return formatUsd(value);
+  }
+
+  if (typeof value === "number" && key === "dp") return formatPercent(value);
+
+  if (typeof value === "object") {
+    try {
+      return JSON.stringify(value);
+    } catch {
+      return String(value);
+    }
+  }
+
+  return String(value);
 }

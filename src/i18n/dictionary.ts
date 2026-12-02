@@ -121,6 +121,27 @@ const ar: Dictionary = {
   fullDumpRaw: "تفريغ JSON الكامل للنطاق المحدد",
   copyJson: "نسخ JSON",
   copiedJson: "تم النسخ",
+  explorerTitle: "مستكشف الأسهم والرموز",
+  explorerSubtitle:
+    "ابحث في دليل Finnhub أو نفّذ بحثاً حياً ثم اختر أي رمز للتفتيش والتفريغ",
+  liveSearch: "بحث حي",
+  searchPlaceholder: "ابحث عن رمز أو شركة...",
+  search: "بحث",
+  symbolDirectory: "دليل الرموز حسب البورصة",
+  filterSymbols: "تصفية الرموز في الدليل...",
+  symbolsFound: "رمز",
+  prevPage: "السابق",
+  nextPage: "التالي",
+  symbolDirError: "تعذر تحميل دليل الرموز لهذه البورصة.",
+  symbolSearchError: "تعذر تنفيذ البحث حالياً.",
+  dumpTitle: "مستخرج بيانات Finnhub الكامل",
+  dumpSubtitle:
+    "كل الحقول من كل النقاط النهائية — بدون إخفاء — مع JSON ونسخ وتنزيل",
+  combinedDump: "تفريغ JSON الموحّد",
+  bulkDumpWatchlist: "تفريغ كل أسهم المتابعة",
+  downloadJson: "تنزيل JSON",
+  rawJson: "JSON الخام",
+  endpointFailed: "فشلت هذه النقطة النهائية أو غير متاحة في الخطة الحالية.",
 };
 
 const en: Dictionary = {
@@ -240,6 +261,27 @@ const en: Dictionary = {
   fullDumpRaw: "Full scoped JSON dump",
   copyJson: "Copy JSON",
   copiedJson: "Copied",
+  explorerTitle: "Stock & Symbol Explorer",
+  explorerSubtitle:
+    "Browse Finnhub directories or live-search, then select any symbol to inspect and dump",
+  liveSearch: "Live search",
+  searchPlaceholder: "Search ticker or company...",
+  search: "Search",
+  symbolDirectory: "Symbol directory by exchange",
+  filterSymbols: "Filter directory symbols...",
+  symbolsFound: "symbols",
+  prevPage: "Prev",
+  nextPage: "Next",
+  symbolDirError: "Could not load the symbol directory for this exchange.",
+  symbolSearchError: "Symbol search failed right now.",
+  dumpTitle: "Full Finnhub API Extractor",
+  dumpSubtitle:
+    "Every field from every endpoint — nothing hidden — with JSON copy and download",
+  combinedDump: "Combined JSON dump",
+  bulkDumpWatchlist: "Dump all watchlist stocks",
+  downloadJson: "Download JSON",
+  rawJson: "Raw JSON",
+  endpointFailed: "This endpoint failed or is unavailable on the current plan.",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { ar, en };

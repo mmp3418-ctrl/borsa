@@ -25,7 +25,7 @@ export function SiteHeader({
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <div className="min-w-0">
           <Link
             href="/"
@@ -39,18 +39,20 @@ export function SiteHeader({
               <span className="live-dot relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" />
             </span>
             <span>{tr("live")}</span>
-            {lastUpdated && (
+            {lastUpdated ? (
               <span className="tabular-nums">
                 · {tr("lastUpdated")}{" "}
-                {lastUpdated.toLocaleTimeString(locale === "ar" ? "ar-LY" : "en-US")}
+                {lastUpdated.toLocaleTimeString(
+                  locale === "ar" ? "ar-LY" : "en-US",
+                )}
               </span>
-            )}
+            ) : null}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
-            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs font-medium text-[var(--foreground)] sm:text-sm"
+            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2 text-xs font-medium sm:text-sm"
             dir="ltr"
           >
             <span className="h-2 w-2 rounded-full bg-[var(--orange)]" />
@@ -59,17 +61,19 @@ export function SiteHeader({
             </span>
           </div>
 
-          {onRefresh && (
+          {onRefresh ? (
             <button
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
               className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-sm font-medium transition-colors hover:bg-[var(--hover)] disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+              <RefreshCw
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+              />
               <span className="hidden sm:inline">{tr("refreshNow")}</span>
             </button>
-          )}
+          ) : null}
 
           <div className="inline-flex rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
             <button

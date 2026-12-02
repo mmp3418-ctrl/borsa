@@ -1,54 +1,51 @@
 "use client";
 
 import { ExternalLink, Newspaper } from "lucide-react";
-import { DynamicAllFieldsPanel } from "@/site/components/dynamic-all-fields-panel";
 import { useLocale } from "@/components/locale-provider";
+import { DeepFields } from "@/site/components/deep-fields";
 import type { FinnhubNewsItem } from "@/lib/finnhub";
 
-interface NewsSectionProps {
+interface MarketNewsProps {
   hydrated: boolean;
   news: FinnhubNewsItem[];
   loading?: boolean;
   error?: string | null;
 }
 
-export function NewsSection({
+export function MarketNews({
   hydrated,
   news,
   loading = false,
   error = null,
-}: NewsSectionProps) {
+}: MarketNewsProps) {
   const { locale, tr } = useLocale();
-
   if (!hydrated) return null;
 
   const preview = news.slice(0, 9);
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pb-16 sm:px-6">
+    <section className="mx-auto w-full max-w-7xl px-4 pb-12 sm:px-6 lg:px-8">
       <div className="mb-6">
         <div className="mb-2 inline-flex items-center gap-2 text-[var(--accent)]">
           <Newspaper className="h-5 w-5" />
           <span className="text-sm font-medium">{tr("newsTitle")}</span>
         </div>
-        <h2 className="text-2xl font-bold text-[var(--foreground)]">
-          {tr("newsTitle")}
-        </h2>
+        <h2 className="text-2xl font-bold">{tr("newsTitle")}</h2>
         <p className="mt-2 text-sm text-[var(--muted)]">{tr("newsSubtitle")}</p>
       </div>
 
-      {error && (
+      {error ? (
         <div className="mb-4 rounded-xl border border-[var(--orange)]/30 bg-[var(--orange-soft)] px-4 py-3 text-sm text-[var(--orange)]">
           {error}
         </div>
-      )}
+      ) : null}
 
       {loading && news.length === 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
+          {Array.from({ length: 6 }).map((_, i) => (
             <div
-              key={index}
-              className="h-64 animate-pulse rounded-2xl bg-[var(--skeleton-from)]"
+              key={i}
+              className="h-56 animate-pulse rounded-2xl bg-[var(--skeleton-from)]"
             />
           ))}
         </div>
@@ -59,34 +56,33 @@ export function NewsSection({
       ) : (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {preview.map((item) => {
+            {preview.map((item, index) => {
               const when =
                 item.datetime && Number.isFinite(item.datetime)
                   ? new Date(
-                      item.datetime < 1e12
-                        ? item.datetime * 1000
-                        : item.datetime,
+                      (item.datetime as number) < 1e12
+                        ? (item.datetime as number) * 1000
+                        : (item.datetime as number),
                     ).toLocaleString(locale === "ar" ? "ar-LY" : "en-US")
                   : tr("naValue");
-
               return (
                 <article
-                  key={item.id}
-                  className="flex flex-col overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] transition-transform duration-300 hover:-translate-y-0.5"
+                  key={`${item.id ?? index}-${item.datetime ?? index}`}
+                  className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-[var(--shadow)] transition-transform hover:-translate-y-0.5"
                 >
                   <a
-                    href={item.url}
+                    href={String(item.url ?? "#")}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="group block"
                   >
-                    <div className="aspect-[16/10] overflow-hidden bg-[var(--surface-muted)]">
+                    <div className="aspect-[16/10] bg-[var(--surface-muted)]">
                       {item.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={item.image}
+                          src={String(item.image)}
                           alt=""
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          className="h-full w-full object-cover transition-transform group-hover:scale-105"
                         />
                       ) : (
                         <div className="flex h-full items-center justify-center text-[var(--muted)]">
@@ -95,12 +91,12 @@ export function NewsSection({
                       )}
                     </div>
                     <div className="p-4">
-                      <div className="mb-2 flex items-center justify-between gap-2 text-xs text-[var(--muted)]">
-                        <span>{item.source || tr("naValue")}</span>
-                        <ExternalLink className="h-3.5 w-3.5 text-[var(--orange)] opacity-70" />
+                      <div className="mb-2 flex justify-between text-xs text-[var(--muted)]">
+                        <span>{String(item.source ?? tr("naValue"))}</span>
+                        <ExternalLink className="h-3.5 w-3.5 text-[var(--orange)]" />
                       </div>
-                      <h3 className="line-clamp-3 text-sm font-semibold leading-6 text-[var(--foreground)]">
-                        {item.headline || tr("naValue")}
+                      <h3 className="line-clamp-3 text-sm font-semibold leading-6">
+                        {String(item.headline ?? tr("naValue"))}
                       </h3>
                       <p className="mt-2 text-[11px] tabular-nums text-[var(--muted)]">
                         {when}
@@ -111,22 +107,10 @@ export function NewsSection({
               );
             })}
           </div>
-
           <div className="mt-8">
-            <DynamicAllFieldsPanel
+            <DeepFields
               payload={news}
               title={tr("allGeneralNewsFields")}
-              preferKeys={[
-                "headline",
-                "summary",
-                "source",
-                "datetime",
-                "category",
-                "related",
-                "url",
-                "image",
-                "id",
-              ]}
             />
           </div>
         </>

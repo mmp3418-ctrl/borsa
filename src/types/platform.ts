@@ -54,12 +54,55 @@ export interface PlatformState {
 export const PLATFORM_STORAGE_KEY = "borsa-platform-state";
 export const PLATFORM_SYNC_EVENT = "borsa-platform-sync";
 
+export const DEFAULT_WATCHLIST: WatchlistStock[] = [
+  {
+    id: "seed-aapl",
+    symbol: "AAPL",
+    nameAr: "أبل",
+    nameEn: "Apple Inc.",
+    isActive: true,
+    sortOrder: 1,
+  },
+  {
+    id: "seed-msft",
+    symbol: "MSFT",
+    nameAr: "مايكروسوفت",
+    nameEn: "Microsoft",
+    isActive: true,
+    sortOrder: 2,
+  },
+  {
+    id: "seed-googl",
+    symbol: "GOOGL",
+    nameAr: "ألفابت",
+    nameEn: "Alphabet",
+    isActive: true,
+    sortOrder: 3,
+  },
+  {
+    id: "seed-amzn",
+    symbol: "AMZN",
+    nameAr: "أمازون",
+    nameEn: "Amazon",
+    isActive: true,
+    sortOrder: 4,
+  },
+  {
+    id: "seed-tsla",
+    symbol: "TSLA",
+    nameAr: "تسلا",
+    nameEn: "Tesla",
+    isActive: true,
+    sortOrder: 5,
+  },
+];
+
 export const DEFAULT_PLATFORM_STATE: PlatformState = {
   platformNameAr: "منصة التحليل المالي",
   platformNameEn: "Financial Analysis Platform",
   heroSubtitleAr: "متابعة الأسواق العالمية وتحليل الأسهم لحظياً",
   heroSubtitleEn: "Track global markets and stocks in real time",
   usdToLydRate: 7.5,
-  watchlist: [],
+  watchlist: DEFAULT_WATCHLIST,
   predictions: [],
 };
