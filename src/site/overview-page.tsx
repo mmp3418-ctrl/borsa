@@ -5,7 +5,6 @@ import { useLocale } from "@/components/locale-provider";
 import { usePlatformStore } from "@/hooks/usePlatformStore";
 import { Hero } from "@/site/components/hero";
 import { LiveBoard } from "@/site/components/live-board";
-import { NotesSection } from "@/site/components/notes";
 import { SiteShell } from "@/site/components/site-shell";
 import { StockSearch } from "@/site/components/stock-search";
 
@@ -49,7 +48,7 @@ export function OverviewPage() {
         heroSubtitle={heroSubtitle || tr("heroFallbackSubtitle")}
       />
 
-      <div className="space-y-2 pb-12">
+      <div className="space-y-2 pb-14">
         <LiveBoard
           watchlist={watchlist}
           predictions={predictions}
@@ -60,13 +59,6 @@ export function OverviewPage() {
         />
 
         <StockSearch />
-
-        <NotesSection
-          predictions={predictions}
-          watchlist={watchlist}
-          usdToLydRate={usdToLydRate || 7.5}
-          hydrated={hydrated}
-        />
       </div>
     </SiteShell>
   );

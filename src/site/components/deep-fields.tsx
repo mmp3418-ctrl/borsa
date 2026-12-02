@@ -159,9 +159,6 @@ export function DeepEntries({
         >
           <dt className="text-[11px] font-medium text-[var(--muted)]">
             {labelForField(key, locale)}
-            <span className="ms-1 opacity-50" dir="ltr">
-              ({key})
-            </span>
           </dt>
           <dd className="mt-1">
             <FieldValue

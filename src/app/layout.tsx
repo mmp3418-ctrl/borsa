@@ -17,8 +17,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Financial Analysis Platform | منصة التحليل المالي",
-  description: "Live stock market board, analyst predictions, and market news",
+  title: "منصة التحليل المالي | Financial Analysis Platform",
+  description: "Stock market board, analyst notes, and market news",
 };
 
 export default function RootLayout({

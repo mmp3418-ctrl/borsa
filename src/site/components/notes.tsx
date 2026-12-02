@@ -132,7 +132,7 @@ export function CardNotes({
   usdToLydRate: number;
 }) {
   const { locale, tr } = useLocale();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   if (notes.length === 0) return null;
 
   return (

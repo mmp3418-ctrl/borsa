@@ -53,7 +53,7 @@ export function SiteShell({
       </Suspense>
       <main>{children}</main>
       <footer className="mx-auto w-full max-w-7xl border-t border-[var(--border)] px-4 py-8 text-center text-sm text-[var(--muted)] sm:px-6 lg:px-8">
-        {(platformName || tr("heroFallbackTitle")) + " — " + tr("footer")}
+        {platformName || tr("heroFallbackTitle")}
       </footer>
     </div>
   );

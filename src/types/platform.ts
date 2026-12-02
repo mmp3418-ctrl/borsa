@@ -49,7 +49,7 @@ export interface PlatformState {
   usdToLydRate: number;
   /** Master switch: when false, /news shows an empty/disabled state. */
   newsEnabled: boolean;
-  /** Finnhub news item ids (stringified) hidden by Admin. */
+  /** News item ids (stringified) hidden by Admin. */
   hiddenNewsIds: string[];
   watchlist: WatchlistStock[];
   predictions: MarketPrediction[];

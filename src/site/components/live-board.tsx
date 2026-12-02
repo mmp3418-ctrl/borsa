@@ -34,6 +34,20 @@ interface LiveBoardProps {
   onQuotesRefreshed?: (at: Date) => void;
 }
 
+function friendlyQuoteError(
+  locale: "ar" | "en",
+  keyMissing: boolean,
+): string {
+  if (keyMissing) {
+    return locale === "ar"
+      ? "تعذر تحديث الأسعار حالياً. يتم عرض الأسهم النشطة من القائمة المحفوظة."
+      : "Prices could not be updated right now. Showing your saved active stocks.";
+  }
+  return locale === "ar"
+    ? "تعذر تحديث بعض الأسعار. يمكنك متابعة الأسهم النشطة وفتح التفاصيل."
+    : "Some prices could not be updated. You can still browse active stocks.";
+}
+
 export function LiveBoard({
   watchlist,
   predictions,
@@ -58,14 +72,14 @@ export function LiveBoard({
   );
 
   const loadQuotes = useCallback(async () => {
-    if (!hasValidFinnhubKey(FINNHUB_API_KEY)) {
-      setError(tr("placeholderKey"));
-      setQuotes({});
-      return;
-    }
     if (activeStocks.length === 0) {
       setQuotes({});
       setError(null);
+      return;
+    }
+
+    if (!hasValidFinnhubKey(FINNHUB_API_KEY)) {
+      setError(friendlyQuoteError(locale, true));
       return;
     }
 
@@ -73,15 +87,19 @@ export function LiveBoard({
     try {
       const entries = await Promise.all(
         activeStocks.map(async (stock) => {
-          const result = await softFinnhubFetch<FinnhubQuote>(
-            "quote",
-            `/quote?symbol=${encodeURIComponent(stock.symbol)}`,
-            FINNHUB_API_KEY,
-          );
-          return [
-            stock.symbol,
-            result.ok && isValidQuote(result.data) ? result.data : null,
-          ] as const;
+          try {
+            const result = await softFinnhubFetch<FinnhubQuote>(
+              "quote",
+              `/quote?symbol=${encodeURIComponent(stock.symbol)}`,
+              FINNHUB_API_KEY,
+            );
+            return [
+              stock.symbol,
+              result.ok && isValidQuote(result.data) ? result.data : null,
+            ] as const;
+          } catch {
+            return [stock.symbol, null] as const;
+          }
         }),
       );
 
@@ -115,13 +133,14 @@ export function LiveBoard({
       });
 
       onQuotesRefreshed?.(new Date());
-      setError(
-        entries.every(([, q]) => !q) ? tr("quoteError") : null,
-      );
+      const allFailed = entries.every(([, q]) => !q);
+      setError(allFailed ? friendlyQuoteError(locale, false) : null);
+    } catch {
+      setError(friendlyQuoteError(locale, false));
     } finally {
       setLoading(false);
     }
-  }, [activeStocks, onQuotesRefreshed, tr]);
+  }, [activeStocks, locale, onQuotesRefreshed]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -132,36 +151,28 @@ export function LiveBoard({
 
   return (
     <section className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="mb-2 inline-flex items-center gap-2 text-[var(--accent)]">
-            <TrendingUp className="h-5 w-5" />
-            <span className="text-sm font-medium">{tr("live")}</span>
-            {loading ? (
-              <span className="text-xs text-[var(--muted)]">{tr("loading")}</span>
-            ) : null}
-          </div>
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {tr("watchlistTitle")}
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-            {tr("watchlistSubtitle")}
-          </p>
-        </div>
+      <div className="mb-8 max-w-2xl">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {tr("watchlistTitle")}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          {tr("watchlistSubtitle")}
+          {loading ? ` · ${tr("loading")}` : ""}
+        </p>
       </div>
 
       {error ? (
-        <div className="mb-6 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400">
+        <div className="mb-6 rounded-2xl border border-[var(--orange)]/25 bg-[var(--orange-soft)] px-4 py-3 text-sm text-[var(--orange)]">
           {error}
         </div>
       ) : null}
 
       {!hydrated ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className="h-52 animate-pulse rounded-2xl bg-[var(--skeleton-from)]"
+              className="h-64 animate-pulse rounded-2xl bg-[var(--skeleton-from)]"
             />
           ))}
         </div>
@@ -173,7 +184,7 @@ export function LiveBoard({
           </p>
         </div>
       ) : (
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {activeStocks.map((stock) => {
             const quote = quotes[stock.symbol];
             const valid = isValidQuote(quote);
@@ -186,7 +197,7 @@ export function LiveBoard({
                 : stock.nameAr || stock.nameEn;
 
             return (
-              <div
+              <article
                 key={stock.id}
                 role="link"
                 tabIndex={0}
@@ -201,7 +212,7 @@ export function LiveBoard({
                     );
                   }
                 }}
-                className={`group cursor-pointer rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/45 hover:shadow-xl ${
+                className={`group flex cursor-pointer flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/45 hover:shadow-xl ${
                   flash === "up"
                     ? "flash-up"
                     : flash === "down"
@@ -212,30 +223,20 @@ export function LiveBoard({
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="mb-2 flex flex-wrap items-center gap-2">
-                      <span className="relative flex h-2 w-2">
-                        {valid ? (
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-50" />
-                        ) : null}
-                        <span
-                          className={`relative inline-flex h-2 w-2 rounded-full ${
-                            valid
-                              ? "live-dot bg-[var(--accent)]"
-                              : "bg-[var(--muted)]"
-                          }`}
-                        />
+                      <span
+                        className="rounded-lg bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-bold text-[var(--accent)]"
+                        dir="ltr"
+                      >
+                        {stock.symbol}
                       </span>
                       <NotesBadge count={notes.length} />
                     </div>
-                    <h3 className="truncate text-lg font-bold">{name}</h3>
-                    <p
-                      className="mt-1 text-xs font-semibold text-[var(--accent)]"
-                      dir="ltr"
-                    >
-                      {stock.symbol}
-                    </p>
+                    <h3 className="truncate text-lg font-bold leading-7">
+                      {name}
+                    </h3>
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold tabular-nums ${
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold tabular-nums ${
                       !valid
                         ? "bg-[var(--surface-muted)] text-[var(--muted)]"
                         : positive
@@ -251,32 +252,60 @@ export function LiveBoard({
                         <TrendingDown className="h-3.5 w-3.5" />
                       )
                     ) : null}
-                    {valid ? formatPercent(quote!.dp) : tr("naValue")}
+                    {valid ? formatPercent(quote!.dp) : "—"}
                   </span>
                 </div>
 
-                <p className="mt-5 text-3xl font-bold tabular-nums" dir="ltr">
-                  {valid ? formatUsd(quote!.c) : tr("naValue")}
-                </p>
-                <p className="mt-1 text-sm tabular-nums text-[var(--muted)]">
-                  {valid
-                    ? formatLyd(quote!.c, usdToLydRate, locale)
-                    : tr("naValue")}
-                </p>
-                <p
-                  className="mt-2 text-xs tabular-nums text-[var(--muted)]"
-                  dir="ltr"
-                >
-                  {valid ? `$${formatChange(quote!.d)}` : tr("naValue")}
-                </p>
+                <div className="mt-5">
+                  <p className="text-xs text-[var(--muted)]">
+                    {tr("currentPrice")}
+                  </p>
+                  <p className="mt-1 text-3xl font-bold tabular-nums" dir="ltr">
+                    {valid ? formatUsd(quote!.c) : tr("naValue")}
+                  </p>
+                  <p className="mt-1 text-sm tabular-nums text-[var(--muted)]">
+                    {valid
+                      ? formatLyd(quote!.c, usdToLydRate, locale)
+                      : tr("naValue")}
+                  </p>
+                  <p
+                    className="mt-2 text-xs tabular-nums text-[var(--muted)]"
+                    dir="ltr"
+                  >
+                    {valid
+                      ? `${tr("change")}: $${formatChange(quote!.d)}`
+                      : "—"}
+                  </p>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-[var(--surface-muted)] px-3 py-2">
+                    <p className="text-[10px] text-[var(--muted)]">
+                      {tr("dayHigh")}
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold tabular-nums" dir="ltr">
+                      {valid ? formatUsd(quote!.h) : "—"}
+                    </p>
+                  </div>
+                  <div className="rounded-xl bg-[var(--surface-muted)] px-3 py-2">
+                    <p className="text-[10px] text-[var(--muted)]">
+                      {tr("dayLow")}
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold tabular-nums" dir="ltr">
+                      {valid ? formatUsd(quote!.l) : "—"}
+                    </p>
+                  </div>
+                </div>
 
                 <CardNotes notes={notes} usdToLydRate={usdToLydRate} />
 
-                <div className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)]">
-                  {tr("viewDetails")}
-                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                <div className="mt-auto pt-5">
+                  <span className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--accent)]">
+                    {tr("viewDetails")}
+                    <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+                  </span>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

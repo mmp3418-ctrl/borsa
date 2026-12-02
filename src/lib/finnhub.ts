@@ -94,15 +94,20 @@ async function finnhubFetch<T>(
   token: string = FINNHUB_API_KEY,
 ): Promise<T> {
   if (!hasValidFinnhubKey(token)) {
-    throw new FinnhubError("Finnhub API key is not configured", 401);
+    throw new FinnhubError("Market data key is not configured", 401);
   }
 
   const separator = path.includes("?") ? "&" : "?";
   const url = `${FINNHUB_BASE_URL}${path}${separator}token=${encodeURIComponent(token)}`;
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new FinnhubError("Market data temporarily unavailable", 0);
+  }
 
   if (!response.ok) {
-    throw new FinnhubError(`Finnhub error (${response.status})`, response.status);
+    throw new FinnhubError(`Market data error (${response.status})`, response.status);
   }
 
   return (await response.json()) as T;
@@ -121,12 +126,10 @@ export async function softFinnhubFetch<T = unknown>(
     const status = err instanceof FinnhubError ? err.status : undefined;
     const message =
       status === 401 || status === 403
-        ? "unauthorized / plan limit"
+        ? "unavailable"
         : status === 429
-          ? "rate limited"
-          : err instanceof Error
-            ? err.message
-            : "fetch failed";
+          ? "busy"
+          : "unavailable";
     return { endpoint, ok: false, data: null, error: message, status };
   }
 }
@@ -338,12 +341,13 @@ export const FINNHUB_FIELD_LABELS: Record<string, { ar: string; en: string }> = 
   h: { ar: "أعلى اليوم", en: "Day High" },
   l: { ar: "أدنى اليوم", en: "Day Low" },
   o: { ar: "الافتتاح", en: "Open" },
-  pc: { ar: "إغلاق سابق", en: "Previous Close" },
-  t: { ar: "وقت التحديث", en: "Timestamp" },
+  pc: { ar: "الإغلاق السابق", en: "Previous Close" },
+  t: { ar: "وقت التحديث", en: "Updated" },
   country: { ar: "الدولة", en: "Country" },
   currency: { ar: "العملة", en: "Currency" },
   exchange: { ar: "البورصة", en: "Exchange" },
   finnhubIndustry: { ar: "القطاع", en: "Industry" },
+  industry: { ar: "القطاع", en: "Industry" },
   ipo: { ar: "تاريخ الاكتتاب", en: "IPO Date" },
   logo: { ar: "الشعار", en: "Logo" },
   marketCapitalization: { ar: "القيمة السوقية", en: "Market Cap" },
@@ -372,7 +376,12 @@ export const FINNHUB_FIELD_LABELS: Record<string, { ar: string; en: string }> = 
 export function labelForField(key: string, locale: Locale): string {
   const mapped = FINNHUB_FIELD_LABELS[key];
   if (mapped) return locale === "ar" ? mapped.ar : mapped.en;
-  return key;
+  // Never expose raw API codes — humanize camelCase / snake_case keys
+  const human = key
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/[_-]+/g, " ")
+    .trim();
+  return human || (locale === "ar" ? "حقل" : "Field");
 }
 
 export function formatApiDisplayValue(

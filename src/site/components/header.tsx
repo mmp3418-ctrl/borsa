@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Database, Home, Moon, Newspaper, RefreshCw, Sun } from "lucide-react";
+import { CandlestickChart, Moon, Newspaper, RefreshCw, Sun } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { useTheme } from "@/components/theme-provider";
 
@@ -26,9 +26,8 @@ export function SiteHeader({
   const { locale, setLocale, tr, hydrated: localeHydrated } = useLocale();
 
   const nav = [
-    { href: "/", label: tr("navOverview"), icon: Home },
+    { href: "/", label: tr("navStocks"), icon: CandlestickChart },
     { href: "/news", label: tr("navNews"), icon: Newspaper },
-    { href: "/data-dump", label: tr("navDataDump"), icon: Database },
   ];
 
   return (
@@ -41,28 +40,21 @@ export function SiteHeader({
           >
             {platformName}
           </Link>
-          <div className="mt-1 flex items-center gap-2 text-xs text-[var(--muted)]">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-50" />
-              <span className="live-dot relative inline-flex h-2 w-2 rounded-full bg-[var(--accent)]" />
-            </span>
-            <span>{tr("live")}</span>
-            {lastUpdated ? (
-              <span className="tabular-nums">
-                · {tr("lastUpdated")}{" "}
-                {lastUpdated.toLocaleTimeString(
-                  locale === "ar" ? "ar-LY" : "en-US",
-                )}
-              </span>
-            ) : null}
-          </div>
+          {lastUpdated ? (
+            <p className="mt-1 text-xs tabular-nums text-[var(--muted)]">
+              {tr("lastUpdated")}{" "}
+              {lastUpdated.toLocaleTimeString(
+                locale === "ar" ? "ar-LY" : "en-US",
+              )}
+            </p>
+          ) : null}
         </div>
 
         <nav className="flex flex-wrap items-center gap-1.5">
           {nav.map(({ href, label, icon: Icon }) => {
             const active =
               href === "/"
-                ? pathname === "/"
+                ? pathname === "/" || pathname.startsWith("/stocks/")
                 : pathname === href || pathname.startsWith(`${href}/`);
             return (
               <Link

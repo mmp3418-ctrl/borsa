@@ -57,7 +57,7 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
 
     const load = async () => {
       if (!hasValidFinnhubKey(FINNHUB_API_KEY)) {
-        setError(tr("placeholderKey"));
+        setError(tr("quoteUnavailable"));
         setDump({});
         setLoading(false);
         return;
@@ -66,9 +66,14 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
       setError(null);
       try {
         const result = await fetchFullStockDump(normalized, FINNHUB_API_KEY);
-        if (!cancelled) setDump(result);
+        if (!cancelled) {
+          setDump(result);
+          if (!result.quote?.ok && !isValidQuote(result.quote?.data as FinnhubQuote)) {
+            setError(tr("quoteUnavailable"));
+          }
+        }
       } catch {
-        if (!cancelled) setError(tr("quoteError"));
+        if (!cancelled) setError(tr("quoteUnavailable"));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -91,6 +96,10 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
       ? stockMeta?.nameEn || stockMeta?.nameAr || profile?.name || normalized
       : stockMeta?.nameAr || stockMeta?.nameEn || profile?.name || normalized;
 
+  const industry = profile?.finnhubIndustry
+    ? String(profile.finnhubIndustry)
+    : "";
+
   return (
     <SiteShell
       refreshing={loading}
@@ -105,41 +114,35 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
           {tr("backOverview")}
         </Link>
 
-        <div className="mb-8 flex flex-wrap items-start justify-between gap-4">
-          <div className="flex items-start gap-4">
-            {profile?.logo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={String(profile.logo)}
-                alt=""
-                className="h-14 w-14 rounded-2xl border border-[var(--border)] bg-white object-contain p-1"
-              />
-            ) : null}
-            <div>
-              <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
-              <p className="mt-1 text-sm font-semibold text-[var(--accent)]" dir="ltr">
-                {normalized}
+        <div className="mb-8 flex flex-wrap items-start gap-4">
+          {profile?.logo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={String(profile.logo)}
+              alt=""
+              className="h-14 w-14 rounded-2xl border border-[var(--border)] bg-white object-contain p-1"
+            />
+          ) : null}
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+            <p
+              className="mt-2 inline-flex rounded-lg bg-[var(--accent-soft)] px-2.5 py-1 text-sm font-semibold text-[var(--accent)]"
+              dir="ltr"
+            >
+              {normalized}
+            </p>
+            {profile?.exchange || industry ? (
+              <p className="mt-2 text-sm text-[var(--muted)]" dir="ltr">
+                {[profile?.exchange ? String(profile.exchange) : null, industry]
+                  .filter(Boolean)
+                  .join(" · ")}
               </p>
-              {profile?.exchange ? (
-                <p className="mt-1 text-sm text-[var(--muted)]" dir="ltr">
-                  {String(profile.exchange)}
-                  {profile.finnhubIndustry
-                    ? ` · ${String(profile.finnhubIndustry)}`
-                    : ""}
-                </p>
-              ) : null}
-            </div>
+            ) : null}
           </div>
-          <Link
-            href={`/data-dump?symbol=${encodeURIComponent(normalized)}`}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium hover:bg-[var(--hover)]"
-          >
-            {tr("openRawDump")}
-          </Link>
         </div>
 
         {error ? (
-          <div className="mb-6 rounded-xl border border-[var(--orange)]/30 bg-[var(--orange-soft)] px-4 py-3 text-sm text-[var(--orange)]">
+          <div className="mb-6 rounded-2xl border border-[var(--orange)]/25 bg-[var(--orange-soft)] px-4 py-3 text-sm text-[var(--orange)]">
             {error}
           </div>
         ) : null}
@@ -174,9 +177,7 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
           <section>
             <h2 className="mb-4 text-xl font-bold">{tr("companyProfile")}</h2>
             {dump.profile2 && !dump.profile2.ok ? (
-              <p className="text-sm text-[var(--orange)]">
-                {dump.profile2.error || tr("endpointFailed")}
-              </p>
+              <p className="text-sm text-[var(--muted)]">{tr("sectionUnavailable")}</p>
             ) : (
               <ProfileSummary profile={profile} />
             )}
@@ -185,9 +186,7 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
           <section>
             <h2 className="mb-4 text-xl font-bold">{tr("keyMetrics")}</h2>
             {dump.metric && !dump.metric.ok ? (
-              <p className="text-sm text-[var(--orange)]">
-                {dump.metric.error || tr("endpointFailed")}
-              </p>
+              <p className="text-sm text-[var(--muted)]">{tr("sectionUnavailable")}</p>
             ) : (
               <BasicMetricsSummary metricPayload={dump.metric?.data ?? null} />
             )}
@@ -196,9 +195,7 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
           <section>
             <h2 className="mb-4 text-xl font-bold">{tr("recommendations")}</h2>
             {dump.recommendation && !dump.recommendation.ok ? (
-              <p className="text-sm text-[var(--orange)]">
-                {dump.recommendation.error || tr("endpointFailed")}
-              </p>
+              <p className="text-sm text-[var(--muted)]">{tr("sectionUnavailable")}</p>
             ) : (
               <RecommendationsSummary
                 recommendations={dump.recommendation?.data ?? null}
@@ -212,9 +209,7 @@ export function StockDetailsPage({ symbol }: StockDetailsPageProps) {
               <h2 className="text-xl font-bold">{tr("companyNews")}</h2>
             </div>
             {dump.companyNews && !dump.companyNews.ok ? (
-              <p className="text-sm text-[var(--orange)]">
-                {dump.companyNews.error || tr("endpointFailed")}
-              </p>
+              <p className="text-sm text-[var(--muted)]">{tr("sectionUnavailable")}</p>
             ) : companyNews.length === 0 ? (
               <p className="text-sm text-[var(--muted)]">{tr("emptyCompanyNews")}</p>
             ) : (
