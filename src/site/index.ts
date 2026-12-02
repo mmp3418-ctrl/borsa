@@ -1,13 +1,10 @@
 /**
- * Production Main Website (`/`)
- * Finnhub discovery, live board, admin notes, full API dump.
+ * Main Website feature modules.
+ * Public pages: `/`, `/stocks/[symbol]`, `/news`, `/data-dump`
  */
-export { SitePage, HomePage } from "@/site/site-page";
+export { OverviewPage } from "@/site/overview-page";
+export { StockDetailsPage } from "@/site/stock-details-page";
+export { NewsPage } from "@/site/news-page";
+export { DataDumpPage } from "@/site/data-dump-page";
+export { SiteShell } from "@/site/components/site-shell";
 export { SiteHeader } from "@/site/components/header";
-export { Hero } from "@/site/components/hero";
-export { WatchlistBoard } from "@/site/components/watchlist-board";
-export { SymbolExplorer } from "@/site/components/symbol-explorer";
-export { NotesSection, PredictionCard, CardNotes } from "@/site/components/notes";
-export { MarketNews } from "@/site/components/market-news";
-export { ApiDumpPanel } from "@/site/components/api-dump-panel";
-export { DeepFields } from "@/site/components/deep-fields";

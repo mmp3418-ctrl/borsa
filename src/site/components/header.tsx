@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Moon, RefreshCw, Settings2, Sun } from "lucide-react";
+import { usePathname } from "next/navigation";
+import { Database, Home, Moon, Newspaper, RefreshCw, Sun } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import { useTheme } from "@/components/theme-provider";
 
 interface SiteHeaderProps {
   platformName: string;
   usdToLydRate: number;
-  lastUpdated: Date | null;
+  lastUpdated?: Date | null;
   refreshing?: boolean;
   onRefresh?: () => void;
 }
@@ -16,12 +17,19 @@ interface SiteHeaderProps {
 export function SiteHeader({
   platformName,
   usdToLydRate,
-  lastUpdated,
+  lastUpdated = null,
   refreshing = false,
   onRefresh,
 }: SiteHeaderProps) {
+  const pathname = usePathname();
   const { theme, toggleTheme, hydrated: themeHydrated } = useTheme();
   const { locale, setLocale, tr, hydrated: localeHydrated } = useLocale();
+
+  const nav = [
+    { href: "/", label: tr("navOverview"), icon: Home },
+    { href: "/news", label: tr("navNews"), icon: Newspaper },
+    { href: "/data-dump", label: tr("navDataDump"), icon: Database },
+  ];
 
   return (
     <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)]/90 backdrop-blur-md">
@@ -49,6 +57,29 @@ export function SiteHeader({
             ) : null}
           </div>
         </div>
+
+        <nav className="flex flex-wrap items-center gap-1.5">
+          {nav.map(({ href, label, icon: Icon }) => {
+            const active =
+              href === "/"
+                ? pathname === "/"
+                : pathname === href || pathname.startsWith(`${href}/`);
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`inline-flex h-10 items-center gap-2 rounded-xl px-3 text-sm font-medium transition-colors ${
+                  active
+                    ? "bg-[var(--accent)] text-white"
+                    : "border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--foreground)] hover:bg-[var(--hover)]"
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                <span className="hidden sm:inline">{label}</span>
+              </Link>
+            );
+          })}
+        </nav>
 
         <div className="flex flex-wrap items-center gap-2">
           <div
@@ -112,14 +143,6 @@ export function SiteHeader({
               <Moon className="h-4 w-4" />
             )}
           </button>
-
-          <Link
-            href="/admin"
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-sm font-medium transition-colors hover:bg-[var(--hover)]"
-          >
-            <Settings2 className="h-4 w-4 text-[var(--orange)]" />
-            <span className="hidden sm:inline">{tr("admin")}</span>
-          </Link>
         </div>
       </div>
     </header>

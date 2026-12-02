@@ -110,10 +110,7 @@ export function WatchlistBoard({
         <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center">
           <p className="text-[var(--muted)]">{tr("emptyWatchlist")}</p>
           <p className="mt-2 text-sm text-[var(--muted)]">
-            {tr("emptyWatchlistHint")}{" "}
-            <Link href="/admin" className="font-medium text-[var(--accent)]">
-              {tr("admin")}
-            </Link>
+            {tr("emptyWatchlistHint")}
           </p>
         </div>
       ) : (

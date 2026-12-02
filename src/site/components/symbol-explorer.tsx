@@ -28,7 +28,7 @@ export function SymbolExplorer({
   const [dirError, setDirError] = useState<string | null>(null);
   const [dirLoading, setDirLoading] = useState(false);
   const [filter, setFilter] = useState("");
-  const [page, setPage] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
   const [query, setQuery] = useState("");
   const [searchResults, setSearchResults] = useState<FinnhubSymbolItem[]>([]);
@@ -55,7 +55,7 @@ export function SymbolExplorer({
       setDirError(result.error || tr("symbolDirError"));
     }
     setDirLoading(false);
-    setPage(0);
+    setVisibleCount(PAGE_SIZE);
   }, [tr]);
 
   useEffect(() => {
@@ -72,8 +72,8 @@ export function SymbolExplorer({
     });
   }, [directory, filter]);
 
-  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageItems = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+  const pageItems = filtered.slice(0, visibleCount);
+  const hasMore = visibleCount < filtered.length;
 
   const runSearch = async () => {
     const q = query.trim();
@@ -190,7 +190,7 @@ export function SymbolExplorer({
             value={filter}
             onChange={(e) => {
               setFilter(e.target.value);
-              setPage(0);
+              setVisibleCount(PAGE_SIZE);
             }}
             placeholder={tr("filterSymbols")}
             className="mb-3 h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 text-sm outline-none ring-[var(--accent)] focus:ring-2"
@@ -245,29 +245,19 @@ export function SymbolExplorer({
                   );
                 })}
               </ul>
-              <div className="mt-3 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  disabled={page <= 0}
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                >
-                  {tr("prevPage")}
-                </button>
-                <span className="text-xs tabular-nums text-[var(--muted)]">
-                  {page + 1} / {pageCount}
-                </span>
-                <button
-                  type="button"
-                  disabled={page >= pageCount - 1}
-                  onClick={() =>
-                    setPage((p) => Math.min(pageCount - 1, p + 1))
-                  }
-                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-semibold disabled:opacity-40"
-                >
-                  {tr("nextPage")}
-                </button>
-              </div>
+              {hasMore ? (
+                <div className="mt-3 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setVisibleCount((count) => count + PAGE_SIZE)
+                    }
+                    className="rounded-lg bg-[var(--orange)] px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    {tr("loadMore")} ({filtered.length - visibleCount})
+                  </button>
+                </div>
+              ) : null}
             </>
           )}
         </div>
