@@ -1,0 +1,134 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f1f5f9;
+  --border: #e2e8f0;
+  --muted: #64748b;
+  --hover: #e2e8f0;
+  --accent: #0d9488;
+  --accent-strong: #14b8a6;
+  --accent-soft: rgba(13, 148, 136, 0.12);
+  --orange: #ea580c;
+  --orange-strong: #f97316;
+  --orange-soft: rgba(234, 88, 12, 0.12);
+  --shadow: 0 12px 32px rgba(15, 23, 42, 0.06);
+  --grid-line: rgba(15, 23, 42, 0.04);
+  --skeleton-from: #e2e8f0;
+  --skeleton-via: #f8fafc;
+  --flash-up: rgba(16, 185, 129, 0.22);
+  --flash-down: rgba(239, 68, 68, 0.2);
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #e2e8f0;
+  --surface: #111827;
+  --surface-muted: #1e293b;
+  --border: #334155;
+  --muted: #94a3b8;
+  --hover: #243044;
+  --accent: #14b8a6;
+  --accent-strong: #2dd4bf;
+  --accent-soft: rgba(20, 184, 166, 0.16);
+  --orange: #f97316;
+  --orange-strong: #fb923c;
+  --orange-soft: rgba(249, 115, 22, 0.16);
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+  --grid-line: rgba(226, 232, 240, 0.04);
+  --skeleton-from: #1e293b;
+  --skeleton-via: #0f172a;
+  --flash-up: rgba(16, 185, 129, 0.28);
+  --flash-down: rgba(239, 68, 68, 0.24);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-ui);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html[data-locale="ar"] {
+  --font-ui: var(--font-cairo);
+}
+
+html[data-locale="en"] {
+  --font-ui: var(--font-inter);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui), "Tahoma", sans-serif;
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes price-flash-up {
+  0% {
+    background-color: var(--flash-up);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes price-flash-down {
+  0% {
+    background-color: var(--flash-down);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+.flash-up {
+  animation: price-flash-up 900ms ease-out;
+}
+
+.flash-down {
+  animation: price-flash-down 900ms ease-out;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+}
+
+.live-dot {
+  animation: live-pulse 1.6s ease-in-out infinite;
+}
