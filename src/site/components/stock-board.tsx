@@ -9,27 +9,24 @@ import {
   TrendingDown,
   TrendingUp,
 } from "lucide-react";
-import { DynamicAllFieldsPanel } from "@/features/site/components/dynamic-all-fields-panel";
+import { DynamicAllFieldsPanel } from "@/site/components/dynamic-all-fields-panel";
 import { useLocale } from "@/components/locale-provider";
 import {
   InspectorNotes,
   NotesBadge,
   StockCardNotes,
-} from "@/features/site/components/stock-notes";
+} from "@/site/components/stock-notes";
 import { hasValidFinnhubKey } from "@/config/finnhub";
 import {
-  fetchCompanyNews,
-  fetchCompanyProfile,
   formatChange,
   formatLyd,
   formatPercent,
   formatUsd,
   isValidQuote,
-  type FinnhubNewsItem,
-  type FinnhubProfile,
   type FinnhubQuote,
 } from "@/lib/finnhub";
 import { predictionsForSymbol } from "@/lib/predictions";
+import type { StockBundleMap, StockFinnhubBundle } from "@/site/types";
 import type { MarketPrediction, WatchlistStock } from "@/types/platform";
 
 interface StockBoardProps {
@@ -37,11 +34,13 @@ interface StockBoardProps {
   watchlist: WatchlistStock[];
   predictions: MarketPrediction[];
   quotes: Record<string, FinnhubQuote | null>;
+  stocks: StockBundleMap;
   flashMap: Record<string, "up" | "down" | null>;
   selectedId: string | null;
   onSelect: (id: string) => void;
   hydrated: boolean;
   error: string | null;
+  detailsLoading?: boolean;
 }
 
 export function StockBoard({
@@ -49,11 +48,13 @@ export function StockBoard({
   watchlist,
   predictions,
   quotes,
+  stocks,
   flashMap,
   selectedId,
   onSelect,
   hydrated,
   error,
+  detailsLoading = false,
 }: StockBoardProps) {
   const { locale, tr } = useLocale();
 
@@ -72,6 +73,10 @@ export function StockBoard({
 
   const selectedQuote = selectedStock
     ? quotes[selectedStock.symbol] ?? null
+    : null;
+
+  const selectedBundle = selectedStock
+    ? stocks[selectedStock.symbol] ?? null
     : null;
 
   const selectedNotes = useMemo(
@@ -260,8 +265,10 @@ export function StockBoard({
           <StockInspector
             stock={selectedStock}
             quote={selectedQuote}
+            bundle={selectedBundle}
             notes={selectedNotes}
             usdToLydRate={usdToLydRate}
+            detailsLoading={detailsLoading}
           />
         </div>
       )}
@@ -272,22 +279,30 @@ export function StockBoard({
 function StockInspector({
   stock,
   quote,
+  bundle,
   notes,
   usdToLydRate,
+  detailsLoading,
 }: {
   stock: WatchlistStock | null;
   quote: FinnhubQuote | null;
+  bundle: StockFinnhubBundle | null;
   notes: MarketPrediction[];
   usdToLydRate: number;
+  detailsLoading: boolean;
 }) {
   const { locale, tr } = useLocale();
   const valid = isValidQuote(quote);
   const [rangeFlash, setRangeFlash] = useState(false);
-  const [profile, setProfile] = useState<FinnhubProfile | null>(null);
-  const [companyNews, setCompanyNews] = useState<FinnhubNewsItem[]>([]);
-  const [profileError, setProfileError] = useState<string | null>(null);
-  const [newsError, setNewsError] = useState<string | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+
+  const profile = bundle?.profile ?? null;
+  const companyNews = bundle?.companyNews ?? [];
+  const profileError = bundle?.profileError
+    ? tr("profileError")
+    : null;
+  const newsError = bundle?.companyNewsError
+    ? tr("companyNewsError")
+    : null;
 
   useEffect(() => {
     if (!valid) return;
@@ -295,55 +310,6 @@ function StockInspector({
     const timer = window.setTimeout(() => setRangeFlash(false), 700);
     return () => window.clearTimeout(timer);
   }, [quote?.c, quote?.l, quote?.h, valid]);
-
-  useEffect(() => {
-    if (!stock?.symbol || !hasValidFinnhubKey()) {
-      setProfile(null);
-      setCompanyNews([]);
-      setProfileError(null);
-      setNewsError(null);
-      return;
-    }
-
-    let cancelled = false;
-    const symbol = stock.symbol;
-
-    const load = async () => {
-      setDetailLoading(true);
-      setProfileError(null);
-      setNewsError(null);
-
-      const [profileResult, newsResult] = await Promise.allSettled([
-        fetchCompanyProfile(symbol),
-        fetchCompanyNews(symbol, undefined, 7),
-      ]);
-
-      if (cancelled) return;
-
-      if (profileResult.status === "fulfilled") {
-        setProfile(profileResult.value ?? null);
-      } else {
-        setProfile(null);
-        setProfileError(tr("profileError"));
-      }
-
-      if (newsResult.status === "fulfilled") {
-        setCompanyNews(
-          Array.isArray(newsResult.value) ? newsResult.value : [],
-        );
-      } else {
-        setCompanyNews([]);
-        setNewsError(tr("companyNewsError"));
-      }
-
-      setDetailLoading(false);
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [stock?.symbol, tr]);
 
   if (!stock) {
     return (
@@ -488,7 +454,9 @@ function StockInspector({
 
       <div className="mb-6 space-y-6 border-t border-[var(--border)] pt-5">
         <DynamicAllFieldsPanel
-          payload={quote as Record<string, unknown> | null}
+          payload={
+            (bundle?.quote ?? quote) as Record<string, unknown> | null
+          }
           title={tr("allQuoteFields")}
           usdToLydRate={usdToLydRate}
           preferKeys={["c", "d", "dp", "h", "l", "o", "pc", "t"]}
@@ -498,7 +466,7 @@ function StockInspector({
           <p className="text-sm text-[var(--orange)]">{profileError}</p>
         ) : null}
 
-        {detailLoading && !profile ? (
+        {detailsLoading && !profile ? (
           <div className="h-28 animate-pulse rounded-xl bg-[var(--skeleton-from)]" />
         ) : (
           <DynamicAllFieldsPanel
@@ -534,7 +502,7 @@ function StockInspector({
           <p className="mb-3 text-sm text-[var(--orange)]">{newsError}</p>
         ) : null}
 
-        {detailLoading && companyNews.length === 0 ? (
+        {detailsLoading && companyNews.length === 0 ? (
           <div className="space-y-2">
             <div className="h-16 animate-pulse rounded-xl bg-[var(--skeleton-from)]" />
             <div className="h-16 animate-pulse rounded-xl bg-[var(--skeleton-from)]" />

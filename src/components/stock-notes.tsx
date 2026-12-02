@@ -1,7 +1,7 @@
-/** @deprecated Import from `@/features/site` instead. */
+/** @deprecated Import from `@/site` instead. */
 export {
   NotesBadge,
   PredictionNoteCard,
   StockCardNotes,
   InspectorNotes,
-} from "@/features/site";
+} from "@/site";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Braces, ChevronDown, ChevronUp } from "lucide-react";
+import { Braces, Check, ChevronDown, ChevronUp, Copy } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
 import {
   formatApiDisplayValue,
@@ -20,6 +20,7 @@ interface DynamicAllFieldsPanelProps {
   className?: string;
   defaultShowRaw?: boolean;
   compact?: boolean;
+  showCopy?: boolean;
 }
 
 function na(locale: Locale) {
@@ -183,9 +184,7 @@ function ObjectEntries({
               />
             ) : (
               <span className="break-all text-sm tabular-nums" dir="ltr">
-                {isEmptyApiValue(item)
-                  ? na(locale)
-                  : String(item)}
+                {isEmptyApiValue(item) ? na(locale) : String(item)}
               </span>
             )}
           </div>
@@ -226,10 +225,6 @@ function ObjectEntries({
   );
 }
 
-/**
- * Renders EVERY key/value Finnhub returns for an object or array.
- * Never drops unknown/extra keys. Raw JSON toggle included.
- */
 export function DynamicAllFieldsPanel({
   payload,
   title,
@@ -238,14 +233,29 @@ export function DynamicAllFieldsPanel({
   className = "",
   defaultShowRaw = false,
   compact = false,
+  showCopy = true,
 }: DynamicAllFieldsPanelProps) {
   const { locale, tr } = useLocale();
   const [showRaw, setShowRaw] = useState(defaultShowRaw);
+  const [copied, setCopied] = useState(false);
 
   const empty =
     payload == null ||
     (Array.isArray(payload) && payload.length === 0) ||
     (isPlainObject(payload) && Object.keys(payload).length === 0);
+
+  const rawJson = empty ? "" : JSON.stringify(payload, null, 2);
+
+  const handleCopy = async () => {
+    if (!rawJson) return;
+    try {
+      await navigator.clipboard.writeText(rawJson);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  };
 
   let body: ReactNode;
 
@@ -263,7 +273,7 @@ export function DynamicAllFieldsPanel({
         }`}
         dir="ltr"
       >
-        {JSON.stringify(payload, null, 2)}
+        {rawJson}
       </pre>
     );
   } else if (Array.isArray(payload) || isPlainObject(payload)) {
@@ -293,19 +303,35 @@ export function DynamicAllFieldsPanel({
         ) : (
           <span />
         )}
-        <button
-          type="button"
-          onClick={() => setShowRaw((value) => !value)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
-        >
-          <Braces className="h-3.5 w-3.5 text-[var(--orange)]" />
-          {showRaw ? tr("hideRawJson") : tr("showRawJson")}
-          {showRaw ? (
-            <ChevronUp className="h-3.5 w-3.5" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5" />
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {showCopy && !empty ? (
+            <button
+              type="button"
+              onClick={() => void handleCopy()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
+              ) : (
+                <Copy className="h-3.5 w-3.5 text-[var(--orange)]" />
+              )}
+              {copied ? tr("copiedJson") : tr("copyJson")}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setShowRaw((value) => !value)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:text-[var(--foreground)]"
+          >
+            <Braces className="h-3.5 w-3.5 text-[var(--orange)]" />
+            {showRaw ? tr("hideRawJson") : tr("showRawJson")}
+            {showRaw ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
+          </button>
+        </div>
       </div>
       {body}
     </div>

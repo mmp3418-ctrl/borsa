@@ -1,66 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { ExternalLink, Newspaper } from "lucide-react";
-import { DynamicAllFieldsPanel } from "@/features/site/components/dynamic-all-fields-panel";
+import { DynamicAllFieldsPanel } from "@/site/components/dynamic-all-fields-panel";
 import { useLocale } from "@/components/locale-provider";
-import { hasValidFinnhubKey } from "@/config/finnhub";
-import {
-  FinnhubError,
-  fetchGeneralNews,
-  type FinnhubNewsItem,
-} from "@/lib/finnhub";
+import type { FinnhubNewsItem } from "@/lib/finnhub";
 
 interface NewsSectionProps {
   hydrated: boolean;
-  refreshToken: number;
+  news: FinnhubNewsItem[];
+  loading?: boolean;
+  error?: string | null;
 }
 
-export function NewsSection({ hydrated, refreshToken }: NewsSectionProps) {
+export function NewsSection({
+  hydrated,
+  news,
+  loading = false,
+  error = null,
+}: NewsSectionProps) {
   const { locale, tr } = useLocale();
-  const [news, setNews] = useState<FinnhubNewsItem[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!hydrated) return;
-
-    if (!hasValidFinnhubKey()) {
-      setNews([]);
-      setError(tr("placeholderKey"));
-      return;
-    }
-
-    let cancelled = false;
-
-    const load = async () => {
-      setLoading(true);
-      setError(null);
-      try {
-        const items = await fetchGeneralNews();
-        if (!cancelled) {
-          setNews(Array.isArray(items) ? items : []);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          const status = err instanceof FinnhubError ? err.status : undefined;
-          setError(
-            status === 401 || status === 403 || status === 429
-              ? tr("rateLimited")
-              : tr("newsError"),
-          );
-          setNews([]);
-        }
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
-  }, [hydrated, refreshToken, tr]);
 
   if (!hydrated) return null;
 

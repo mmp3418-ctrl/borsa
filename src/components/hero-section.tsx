@@ -1,2 +1,2 @@
-/** @deprecated Import from `@/features/site` instead. */
-export { HeroSection } from "@/features/site";
+/** @deprecated Import from `@/site` instead. */
+export { HeroSection } from "@/site";

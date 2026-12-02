@@ -2,7 +2,7 @@
 
 import { NotebookPen } from "lucide-react";
 import { useLocale } from "@/components/locale-provider";
-import { PredictionNoteCard } from "@/features/site/components/stock-notes";
+import { PredictionNoteCard } from "@/site/components/stock-notes";
 import {
   allActivePredictions,
   unassignedPredictions,

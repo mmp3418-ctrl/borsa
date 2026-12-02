@@ -1,6 +1,6 @@
 "use client";
 
-import { DynamicAllFieldsPanel } from "@/features/site";
+import { DynamicAllFieldsPanel } from "@/site";
 
 interface DynamicApiFieldsProps {
   data: Record<string, unknown> | unknown[] | null | undefined;
@@ -10,7 +10,7 @@ interface DynamicApiFieldsProps {
   className?: string;
 }
 
-/** @deprecated Prefer DynamicAllFieldsPanel from `@/features/site` */
+/** @deprecated Prefer DynamicAllFieldsPanel from `@/site` */
 export function DynamicApiFields({
   data,
   title,

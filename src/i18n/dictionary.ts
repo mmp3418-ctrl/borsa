@@ -112,6 +112,15 @@ const ar: Dictionary = {
   unassignedNote: "ملاحظة عامة (بدون رمز)",
   allCompanyNewsFields: "كل حقول أخبار الشركة (Finnhub)",
   allGeneralNewsFields: "كل حقول أخبار السوق العامة (Finnhub)",
+  fullDumpTitle: "تفريغ بيانات Finnhub الكامل",
+  fullDumpSubtitle:
+    "عرض واستخراج كل الحقول المعادة من الواجهة بدون إخفاء — مع JSON خام ونسخ بنقرة",
+  dumpSelected: "السهم المحدد",
+  dumpAllStocks: "كل الأسهم النشطة",
+  dumpNoSelection: "اختر سهماً من اللوحة لعرض تفريغ بياناته.",
+  fullDumpRaw: "تفريغ JSON الكامل للنطاق المحدد",
+  copyJson: "نسخ JSON",
+  copiedJson: "تم النسخ",
 };
 
 const en: Dictionary = {
@@ -222,6 +231,15 @@ const en: Dictionary = {
   unassignedNote: "General note (no symbol)",
   allCompanyNewsFields: "All company news fields (Finnhub)",
   allGeneralNewsFields: "All general market news fields (Finnhub)",
+  fullDumpTitle: "Full Finnhub Data Dump",
+  fullDumpSubtitle:
+    "Extract and render every returned field with no hiding — plus raw JSON and one-click copy",
+  dumpSelected: "Selected stock",
+  dumpAllStocks: "All active stocks",
+  dumpNoSelection: "Select a stock on the board to dump its payloads.",
+  fullDumpRaw: "Full scoped JSON dump",
+  copyJson: "Copy JSON",
+  copiedJson: "Copied",
 };
 
 export const dictionaries: Record<Locale, Dictionary> = { ar, en };

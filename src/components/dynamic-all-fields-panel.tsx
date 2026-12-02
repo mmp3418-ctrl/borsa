@@ -1,2 +1,2 @@
-/** @deprecated Import from `@/features/site` instead. */
-export { DynamicAllFieldsPanel } from "@/features/site";
+/** @deprecated Import from `@/site` instead. */
+export { DynamicAllFieldsPanel } from "@/site";
