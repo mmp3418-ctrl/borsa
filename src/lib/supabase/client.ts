@@ -9,6 +9,7 @@ let browserClient: SupabaseClient | null = null;
 
 /** Browser-side Supabase client (singleton). Returns null if config is invalid. */
 export function getSupabaseBrowserClient(): SupabaseClient | null {
+  if (typeof window === "undefined") return null;
   if (!hasValidSupabaseConfig()) return null;
   if (browserClient) return browserClient;
 

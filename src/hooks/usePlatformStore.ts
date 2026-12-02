@@ -154,6 +154,7 @@ function readStoredState(): PlatformState {
 }
 
 function writeStoredState(state: PlatformState) {
+  if (typeof window === "undefined") return;
   window.localStorage.setItem(PLATFORM_STORAGE_KEY, JSON.stringify(state));
   window.dispatchEvent(
     new CustomEvent(PLATFORM_SYNC_EVENT, { detail: state }),

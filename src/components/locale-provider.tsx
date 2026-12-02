@@ -22,6 +22,7 @@ interface LocaleContextValue {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 function applyLocale(locale: Locale) {
+  if (typeof document === "undefined") return;
   const root = document.documentElement;
   root.lang = locale;
   root.dir = locale === "ar" ? "rtl" : "ltr";
@@ -42,14 +43,18 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next);
-    window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    }
     applyLocale(next);
   }, []);
 
   const toggleLocale = useCallback(() => {
     setLocaleState((current) => {
       const next: Locale = current === "ar" ? "en" : "ar";
-      window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem(LOCALE_STORAGE_KEY, next);
+      }
       applyLocale(next);
       return next;
     });
